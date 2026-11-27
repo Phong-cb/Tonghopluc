@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tổng hợp và phân tích lực</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: bố trí thí nghiệm nhìn từ trên xuống, màn E có thước đo, rồi bảng điều khiển và bảng số liệu */
+:root{
+  --bg:#edf0f5; --panel:#ffffff; --ink:#17202c; --muted:#586577; --line:#d1d8e2; --soft:#e7eef9;
+  --accent:#b42c3c; --accent-ink:#ffffff; --blue:#2c5fb4; --ok:#17803d; --bad:#b42318;
+  --bench:#14202e; --rail:#8b97a6; --beam:#ff4d4d;
+  --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141c; --panel:#18202b; --ink:#e6ebf3; --muted:#97a5b8; --line:#2c3846; --soft:#1b2a40;
+  --accent:#ff6b7c; --accent-ink:#2a0910; --blue:#7aa7ff; --ok:#4ade80; --bad:#f87171; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141c; --panel:#18202b; --ink:#e6ebf3; --muted:#97a5b8; --line:#2c3846; --soft:#1b2a40;
+  --accent:#ff6b7c; --accent-ink:#2a0910; --blue:#7aa7ff; --ok:#4ade80; --bad:#f87171; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(20px,3.4vw,28px);line-height:1.2;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.card h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;margin:0 0 10px;color:var(--muted);font-weight:600}
+.dark{background:#0d1622;border-radius:10px;padding:8px;border:1px solid #060b12}
+canvas{display:block;width:100%;border-radius:6px;touch-action:none}
+#cvS{cursor:ew-resize}
+.cap{font:600 11px var(--mono);color:#9fb0c6;padding:6px 2px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbl{font-size:12px;font-weight:600;color:var(--muted);display:block;margin:10px 0 6px}
+.lbl:first-child{margin-top:0}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 6px;border-radius:8px;font:600 13px var(--font);cursor:pointer;min-width:0}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.sl{display:grid;grid-template-columns:110px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:13px}
+.sl output{font:600 13px var(--mono);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=number]{width:70px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 15px var(--mono)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.tile small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.tile b{font:600 17px var(--mono);overflow-wrap:anywhere}
+.note{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:8px}
+.msg{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+ol.steps li::marker{color:var(--accent);font-weight:700}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 5px;text-align:center;font-variant-numeric:tabular-nums}
+th{background:var(--soft);font-weight:600}
+td.q{color:var(--muted)}
+.tin{width:100%;min-width:64px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:600 13px var(--mono);text-align:center}
+.badge{display:block;font-size:11px;font-weight:600}
+.badge.ok{color:var(--ok)} .badge.bad{color:var(--bad)}
+.q{margin-bottom:14px}
+.q p{margin:0 0 6px;font-weight:600}
+textarea{width:100%;min-height:70px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;resize:vertical}
+.hint{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+#lock input{padding:10px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--panel);color:var(--ink)}
+#lockerr{color:var(--bad);font-size:13px;min-height:18px}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.sl{grid-template-columns:96px minmax(0,1fr) 70px}.btns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tabs .btn{padding:10px 8px;line-height:1.25}.tabs small{font-weight:500;color:var(--muted);font-size:11px}.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+#cv{cursor:pointer}
+label{font-size:13px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+#subBar .btn{padding:6px 10px}
+@media (max-width:520px){.tabs small{display:none}}
+</style>
+
+</head><body>
+<div id="lock">
+  <form id="lockform">
+    <h1 style="font-size:20px">Tổng hợp và phân tích lực</h1>
+    <div class="sub" style="margin:0">Nhập mật khẩu để mở mô phỏng.</div>
+    <input id="pw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Mật khẩu" aria-label="Mật khẩu">
+    <div id="lockerr" role="alert"></div>
+    <button class="btn pri" type="submit">Mở mô phỏng</button>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div>
+    <h1>Tổng hợp và phân tích lực</h1>
+    <p class="sub">Tổng hợp hai lực đồng quy theo quy tắc hình bình hành; phân tích một lực thành hai lực thành phần. Kéo đầu mũi tên của lực trên hình để thay đổi.</p>
+  </div>
+  <div class="btns tabs" id="tabs" role="tablist">
+    <button class="btn" role="tab" data-t="1">Tổng hợp lực<br><small>F = F₁ + F₂</small></button>
+    <button class="btn" role="tab" data-t="2">Phân tích lực<br><small>F → hai lực thành phần</small></button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 id="cvTitle" style="margin:0">Hình vẽ</h2>
+      <div class="btns" id="subBar" style="grid-template-columns:repeat(3,auto)"></div>
+    </div>
+    <div class="dark"><canvas id="cv" aria-label="Khu vực vẽ lực"></canvas>
+      <div class="cap"><span id="capL">Kéo đầu mũi tên để đổi lực</span><span id="capR"></span></div></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="note" id="note"></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Điều chỉnh</h2>
+      <!-- Tổng hợp lực -->
+      <div id="c1">
+        <div class="sl"><label for="s1F1">Lực F₁</label><input id="s1F1" type="range" min="1" max="20" step="0.5" value="10"><output id="o1F1"></output></div>
+        <div class="sl"><label for="s1F2">Lực F₂</label><input id="s1F2" type="range" min="1" max="20" step="0.5" value="10"><output id="o1F2"></output></div>
+        <div class="sl"><label for="s1T">Hướng F₁ (θ₁)</label><input id="s1T" type="range" min="-180" max="180" step="1" value="0"><output id="o1T"></output></div>
+        <div class="sl"><label for="s1A">Góc α giữa F₁, F₂</label><input id="s1A" type="range" min="0" max="180" step="1" value="60"><output id="o1A"></output></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" data-pa="0">α = 0°</button><button class="btn" data-pa="90">α = 90°</button><button class="btn" data-pa="180">α = 180°</button><button class="btn" id="b1rs">Đặt lại</button>
+        </div>
+        <span class="lbl">Hiển thị</span>
+        <div class="row">
+          <label><input type="checkbox" id="k1par" checked> Hình bình hành</label>
+          <label><input type="checkbox" id="k1comp" checked> Thành phần Fx, Fy của F</label>
+          <label><input type="checkbox" id="k1grid" checked> Lưới</label>
+        </div>
+        <span class="lbl">Số đo của lực kế</span>
+        <div class="row">
+          <label><input type="radio" name="nz" value="0" checked> Lí tưởng</label>
+          <label><input type="radio" name="nz" value="1"> Thực tế (sai số ≈ ±3 %)</label>
+        </div>
+      </div>
+      <!-- Phân tích lực -->
+      <div id="c2" hidden>
+        <div class="r2" data-s="xy dir"><div class="sl"><label for="s2F">Lực F</label><input id="s2F" type="range" min="1" max="20" step="0.5" value="10"><output id="o2F"></output></div></div>
+        <div class="r2" data-s="xy dir"><div class="sl"><label for="s2T">Hướng F (θ)</label><input id="s2T" type="range" min="-180" max="180" step="1" value="40"><output id="o2T"></output></div></div>
+        <div class="r2" data-s="dir"><div class="sl"><label for="s2P1">Phương 1 (φ₁)</label><input id="s2P1" type="range" min="-180" max="180" step="1" value="10"><output id="o2P1"></output></div></div>
+        <div class="r2" data-s="dir"><div class="sl"><label for="s2P2">Phương 2 (φ₂)</label><input id="s2P2" type="range" min="-180" max="180" step="1" value="100"><output id="o2P2"></output></div></div>
+        <div class="r2" data-s="inc"><div class="sl"><label for="s2M">Khối lượng m</label><input id="s2M" type="range" min="0.5" max="5" step="0.5" value="2"><output id="o2M"></output></div></div>
+        <div class="r2" data-s="inc"><div class="sl"><label for="s2A">Góc nghiêng α</label><input id="s2A" type="range" min="0" max="75" step="1" value="30"><output id="o2A"></output></div></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="b2rs">Đặt lại</button></div>
+        <span class="lbl">Hiển thị</span>
+        <div class="row">
+          <label class="r2" data-s="xy dir"><input type="checkbox" id="k2par" checked> Hình bình hành</label>
+          <label class="r2" data-s="inc"><input type="checkbox" id="k2N" checked> Phản lực N</label>
+          <label><input type="checkbox" id="k2grid" checked> Lưới</label>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Kiến thức cần nhớ</h2>
+      <div class="note" id="theory" style="margin-top:0"></div>
+      <ol class="steps" id="steps" style="margin-top:12px"></ol>
+    </div>
+  </div>
+
+  <div class="card" id="tblCard">
+    <h2>Bảng số liệu (Tổng hợp lực)</h2>
+    <div class="msg" style="margin:0 0 6px">Đặt F₁, F₂, α rồi bấm “Ghi lượt đo”. So sánh F đo với F tính theo công thức.</div>
+    <div class="tbl"><table id="tbl"></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="bRec">Ghi lượt đo</button><button class="btn" id="bClr">Xoá bảng</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Câu hỏi</h2>
+    <div id="qs"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var HASH='75f54f3686922c628c907d6e40acb33e8a06a3a765c090738382f6cf546d8c1c';
+  var $=function(id){return document.getElementById(id)};
+  var started=false;
+  function hex(buf){return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}
+  function norm(v){return String(v).toLowerCase().replace(/[\s"'‘’“”]/g,'')}
+  function sha256(str){
+    var u=unescape(encodeURIComponent(str)),i,j,bytes=[];
+    for(i=0;i<u.length;i++)bytes.push(u.charCodeAt(i));
+    var K=[],primes=0,n=2;
+    function frac(x){return ((x-Math.floor(x))*4294967296)|0}
+    while(primes<64){var pr=true;for(j=2;j*j<=n;j++)if(n%j===0){pr=false;break}if(pr){K.push(frac(Math.pow(n,1/3)));primes++}n++}
+    var Hh=[],c=0;n=2;while(c<8){var q=true;for(j=2;j*j<=n;j++)if(n%j===0){q=false;break}if(q){Hh.push(frac(Math.pow(n,0.5)));c++}n++}
+    var len=bytes.length*8;bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+    for(i=7;i>=0;i--)bytes.push(i>3?0:(len>>>(i*8))&255);
+    function rr(x,k){return (x>>>k)|(x<<(32-k))}
+    for(var off=0;off<bytes.length;off+=64){
+      var w=[];for(i=0;i<16;i++)w[i]=(bytes[off+4*i]<<24)|(bytes[off+4*i+1]<<16)|(bytes[off+4*i+2]<<8)|bytes[off+4*i+3];
+      for(i=16;i<64;i++){var s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+      var a=Hh[0],b=Hh[1],cc=Hh[2],d=Hh[3],e=Hh[4],f=Hh[5],g=Hh[6],h=Hh[7];
+      for(i=0;i<64;i++){
+        var S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])|0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b)^(a&cc)^(b&cc),t2=(S0+mj)|0;
+        h=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=b;b=a;a=(t1+t2)|0;
+      }
+      Hh[0]=(Hh[0]+a)|0;Hh[1]=(Hh[1]+b)|0;Hh[2]=(Hh[2]+cc)|0;Hh[3]=(Hh[3]+d)|0;Hh[4]=(Hh[4]+e)|0;Hh[5]=(Hh[5]+f)|0;Hh[6]=(Hh[6]+g)|0;Hh[7]=(Hh[7]+h)|0;
+    }
+    return Hh.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8)}).join('');
+  }
+  function sha(s){
+    s=norm(s);
+    try{if(window.crypto&&crypto.subtle&&window.TextEncoder)return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(hex,function(){return sha256(s)})}catch(e){}
+    return Promise.resolve(sha256(s));
+  }
+  function open(){ $('lock').hidden=true; $('app').hidden=false; if(!started){started=true;init();} }
+  function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}}
+  $('lockform').addEventListener('submit',function(e){
+    e.preventDefault();
+    sha($('pw').value).then(function(h){
+      if(h===HASH){ss('ok_fc','1');open()}else $('lockerr').textContent='Mật khẩu chưa đúng.';
+    });
+  });
+  if(ss('ok_fc')==='1')open(); else setTimeout(function(){$('pw').focus()},50);
+
+  function init(){
+    var rad=function(d){return d*Math.PI/180},deg=function(r){return r*180/Math.PI};
+    function n180(d){return ((d+180)%360+360)%360-180}
+    var fmt=function(x,d){return (+x).toFixed(d).replace('.',',')};
+    var cv=$('cv'),c=cv.getContext('2d'),dpr=1,W=0,H=0,mono='',fnt='';
+    var tab=1,sub='xy',view='vector';
+    var S={f1:10,f2:10,t1:0,t2:60,noise:0,logs:[]};
+    var D={F:10,th:40,p1:10,p2:100,m:2,ang:30};
+    function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+    function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=Math.round(Math.max(300,Math.min(W*0.72,520)));cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+    var CL={f1:'#ff6b7c',f2:'#5cd3ff',F:'#7cf29a',x:'#ffd24d',y:'#c79bff',txt:'#cdd7e4',mut:'#8a97a8'};
+    function arrow(x0,y0,x1,y1,col,lw,dash){
+      var dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<2)return;var ux=dx/L,uy=dy/L,hs=Math.min(12,L*0.6);lw=lw||2.6;
+      c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-ux*hs*0.7,y1-uy*hs*0.7);c.stroke();c.setLineDash([]);
+      c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-ux*hs-uy*hs*0.42,y1-uy*hs+ux*hs*0.42);c.lineTo(x1-ux*hs+uy*hs*0.42,y1-uy*hs-ux*hs*0.42);c.closePath();c.fill();
+    }
+    function text(t,x,y,col,al,sz){al=al||'left';c.fillStyle=col||CL.txt;c.textAlign=al;c.font='700 '+(sz||Math.max(11,W/60))+'px '+fnt;var w=c.measureText(t).width;if(al==='left'&&x+w>W-4)x=W-4-w;else if(al==='right'&&x-w<4)x=4+w;else if(al==='center'){if(x-w/2<4)x=4+w/2;if(x+w/2>W-4)x=W-4-w/2}c.fillText(t,x,y)}
+    function line(x0,y0,x1,y1,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1;c.setLineDash(dash||[]);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.setLineDash([])}
+    function arc(ox,oy,r,a0,a1,col){ // góc toán học a0→a1 (độ), ngược chiều kim đồng hồ
+      var d=n180(a1-a0);c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();c.arc(ox,oy,r,-rad(a0),-rad(a0+d),d>0);c.stroke();
+    }
+    var G={ox:0,oy:0,sc:1,st:10};
+    function frame(maxExt,withGrid){
+      var R=Math.min(W,H)*0.43,steps=[10,15,20,30,40],st=40,i;
+      for(i=0;i<steps.length;i++)if(maxExt<=steps[i]){st=steps[i];break}
+      G.ox=W/2;G.oy=H/2;G.sc=R/st;G.st=st;
+      var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101b2a');g.addColorStop(1,'#0a121d');c.fillStyle=g;c.fillRect(0,0,W,H);
+      var gs=5*G.sc,x,y;
+      if(withGrid){c.strokeStyle='rgba(255,255,255,0.06)';c.lineWidth=1;c.beginPath();
+        for(x=G.ox-Math.floor(G.ox/gs)*gs;x<W;x+=gs){c.moveTo(Math.round(x)+.5,0);c.lineTo(Math.round(x)+.5,H)}
+        for(y=G.oy-Math.floor(G.oy/gs)*gs;y<H;y+=gs){c.moveTo(0,Math.round(y)+.5);c.lineTo(W,Math.round(y)+.5)}c.stroke()}
+      arrow(12,G.oy,W-10,G.oy,'rgba(205,215,228,0.55)',1.3);arrow(G.ox,H-10,G.ox,12,'rgba(205,215,228,0.55)',1.3);
+      text('x',W-18,G.oy-8,CL.mut,'left');text('y',G.ox+8,20,CL.mut,'left');text('O',G.ox-14,G.oy+16,CL.mut,'left');
+      c.font='600 '+Math.max(9,W/85)+'px '+mono;text('1 ô = 5 N',10,H-10,CL.mut,'left',Math.max(9,W/85));
+    }
+    var P=function(x,y){return [G.ox+x*G.sc,G.oy-y*G.sc]};
+
+    // ============ TỔNG HỢP LỰC ============
+    function alpha(){return Math.abs(n180(S.t2-S.t1))}
+    function comp1(){
+      var a=rad(S.t1),b=rad(S.t2),f1x=S.f1*Math.cos(a),f1y=S.f1*Math.sin(a),f2x=S.f2*Math.cos(b),f2y=S.f2*Math.sin(b),fx=f1x+f2x,fy=f1y+f2y,F=Math.hypot(fx,fy),al=alpha();
+      var th=deg(Math.atan2(fy,fx)),beta=F<1e-9?0:Math.abs(n180(th-S.t1));
+      var fT=Math.sqrt(S.f1*S.f1+S.f2*S.f2+2*S.f1*S.f2*Math.cos(rad(al)));
+      var fE=Math.max(0,F*(1+(S.noise?0.03*Math.sin(S.f1*3.7+S.f2*1.9+al*0.11):0)));
+      return {f1x:f1x,f1y:f1y,f2x:f2x,f2y:f2y,fx:fx,fy:fy,F:F,th:th,beta:beta,fT:fT,fE:fE,al:al};
+    }
+    function glyph(x,y,angCv,val,col,lab){ // lực kế: thân hình chữ nhật xoay theo hướng
+      c.save();c.translate(x,y);c.rotate(angCv);
+      c.fillStyle='#e8edf3';c.strokeStyle='#0b1220';c.lineWidth=1.2;c.beginPath();c.rect(0,-7,46,14);c.fill();c.stroke();
+      c.fillStyle=col;c.fillRect(0,-7,6,14);c.beginPath();c.arc(52,0,5,0,7);c.strokeStyle='#e8edf3';c.lineWidth=2;c.stroke();
+      c.restore();
+    }
+    function draw1(){
+      var C=comp1(),ext=Math.max(S.f1,S.f2,C.F);
+      frame(ext,$('k1grid').checked);
+      var ox=G.ox,oy=G.oy,p1=P(C.f1x,C.f1y),p2=P(C.f2x,C.f2y),pF=P(C.fx,C.fy);
+      if(view==='apparatus'){ // bàn tổng hợp lực
+        var Rb=Math.min(W,H)*0.46;c.fillStyle='rgba(32,52,78,0.55)';c.strokeStyle='#4b5a6e';c.lineWidth=2;c.beginPath();c.arc(ox,oy,Rb,0,7);c.fill();c.stroke();
+        for(var d=0;d<360;d+=10){var a=rad(d),r0=Rb*(d%30===0?0.93:0.96);line(ox+Math.cos(a)*r0,oy-Math.sin(a)*r0,ox+Math.cos(a)*Rb,oy-Math.sin(a)*Rb,'#8a97a8',1)}
+        for(d=0;d<360;d+=30){var a2=rad(d);text(d+'°',ox+Math.cos(a2)*Rb*0.87,oy-Math.sin(a2)*Rb*0.87+4,CL.mut,'center',Math.max(8,W/95))}
+      }
+      // hình bình hành
+      if($('k1par').checked){c.fillStyle='rgba(124,242,154,0.08)';c.beginPath();c.moveTo(ox,oy);c.lineTo(p1[0],p1[1]);c.lineTo(pF[0],pF[1]);c.lineTo(p2[0],p2[1]);c.closePath();c.fill();
+        line(p1[0],p1[1],pF[0],pF[1],CL.f2,1.4,[5,4]);line(p2[0],p2[1],pF[0],pF[1],CL.f1,1.4,[5,4])}
+      // thành phần của F
+      if($('k1comp').checked){var px=P(C.fx,0),py=P(0,C.fy);
+        line(pF[0],pF[1],px[0],px[1],'rgba(255,255,255,0.35)',1,[2,4]);line(pF[0],pF[1],py[0],py[1],'rgba(255,255,255,0.35)',1,[2,4]);
+        arrow(ox,oy+9,px[0],oy+9,CL.x,2.2);arrow(ox-9,oy,ox-9,py[1],CL.y,2.2);
+        text('Fx = '+fmt(C.fx,2),ox+(C.fx>=0?10:-10),oy+(C.fy>=0?28:-12),CL.x,C.fx>=0?'left':'right',Math.max(10,W/70));
+        text('Fy = '+fmt(C.fy,2),ox-14,py[1]/2+oy/2,CL.y,'right',Math.max(10,W/70))}
+      // góc α
+      var ra=Math.min(40,0.2*Math.min(W,H));if(C.al>1){arc(ox,oy,ra,S.t1,S.t2,'#ffd24d');var mid=S.t1+n180(S.t2-S.t1)/2;text('α',ox+Math.cos(rad(mid))*(ra+12),oy-Math.sin(rad(mid))*(ra+12)+4,'#ffd24d','center')}
+      if(view==='apparatus'){
+        glyph(p1[0],p1[1],-rad(S.t1),0,CL.f1);glyph(p2[0],p2[1],-rad(S.t2),0,CL.f2);
+        var pe=P(-C.fx,-C.fy);line(ox,oy,pe[0],pe[1],'#cdd7e4',1.6);glyph(pe[0],pe[1],-rad(C.th+180),0,CL.F);
+        arrow(ox,oy,pF[0],pF[1],CL.F,2.4,[7,5]);
+        c.fillStyle='#e8edf3';c.strokeStyle='#0b1220';c.lineWidth=1.5;c.beginPath();c.arc(ox,oy,7,0,7);c.fill();c.stroke();
+        line(ox,oy,p1[0],p1[1],'#cdd7e4',1.6);line(ox,oy,p2[0],p2[1],'#cdd7e4',1.6);
+        var off=function(p,dxv,dyv){return [p[0]+(dxv>=0?1:-1)*58,p[1]+(dyv>=0?-1:1)*0]};
+        text('F₁ = '+fmt(S.f1,1)+' N',p1[0]+(C.f1x>=0?60:-60),p1[1]+(C.f1y>=0?-8:18),CL.f1,C.f1x>=0?'left':'right');
+        text('F₂ = '+fmt(S.f2,1)+' N',p2[0]+(C.f2x>=0?60:-60),p2[1]+(C.f2y>=0?-8:18),CL.f2,C.f2x>=0?'left':'right');
+        text('Lực kế 3: '+fmt(C.fE,1)+' N',pe[0]+(-C.fx>=0?60:-60),pe[1]+(-C.fy>=0?-8:18),CL.F,-C.fx>=0?'left':'right');
+        c.fillStyle='#9fb0c6';c.textAlign='left';c.font='600 '+Math.max(9,W/85)+'px '+fnt;c.fillText('Lực kế 3 kéo ngược chiều F nên vòng ở O cân bằng.',10,18);
+      }else{
+        arrow(ox,oy,p1[0],p1[1],CL.f1,2.8);arrow(ox,oy,p2[0],p2[1],CL.f2,2.8);arrow(ox,oy,pF[0],pF[1],CL.F,3.6);
+        text('F₁ = '+fmt(S.f1,1)+' N',p1[0]+(C.f1x>=0?10:-10),p1[1]+(C.f1y>=0?-8:18),CL.f1,C.f1x>=0?'left':'right');
+        text('F₂ = '+fmt(S.f2,1)+' N',p2[0]+(C.f2x>=0?10:-10),p2[1]+(C.f2y>=0?-8:18),CL.f2,C.f2x>=0?'left':'right');
+        text('F = '+fmt(C.F,2)+' N',pF[0]+(C.fx>=0?10:-10),pF[1]+(C.fy>=0?20:-8),CL.F,C.fx>=0?'left':'right');
+        [p1,p2].forEach(function(p,i){c.fillStyle=i?CL.f2:CL.f1;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(p[0],p[1],6,0,7);c.fill();c.stroke()});
+      }
+    }
+    function tiles1(){
+      var C=comp1();return [['Lực F₁',fmt(S.f1,2)+' N'],['Lực F₂',fmt(S.f2,2)+' N'],['Góc α (F₁, F₂)',fmt(C.al,1)+'°'],['Hợp lực F'+(S.noise?' (đo)':''),fmt(C.fE,2)+' N'],['Góc β (F, F₁)',fmt(C.beta,1)+'°'],['Fx; Fy',fmt(C.fx,2)+' ; '+fmt(C.fy,2)+' N']];
+    }
+    function note1(){
+      var C=comp1(),a=C.al,t;
+      if(a<0.5)t='α = 0° (cùng chiều): F = F₁ + F₂ = '+fmt(S.f1+S.f2,2)+' N, đạt giá trị lớn nhất.';
+      else if(Math.abs(a-180)<0.5)t='α = 180° (ngược chiều): F = |F₁ − F₂| = '+fmt(Math.abs(S.f1-S.f2),2)+' N, đạt giá trị nhỏ nhất.';
+      else if(Math.abs(a-90)<0.5)t='α = 90° (vuông góc): F = √(F₁² + F₂²) = '+fmt(C.fT,2)+' N.';
+      else if(Math.abs(S.f1-S.f2)<0.01)t='F₁ = F₂: F = 2F₁cos(α/2) = '+fmt(C.fT,2)+' N, hợp lực nằm trên phân giác của góc α.';
+      else t='F = √(F₁² + F₂² + 2F₁F₂cosα) = '+fmt(C.fT,2)+' N. Luôn có |F₁ − F₂| ≤ F ≤ F₁ + F₂, tức '+fmt(Math.abs(S.f1-S.f2),1)+' N ≤ F ≤ '+fmt(S.f1+S.f2,1)+' N.';
+      return t;
+    }
+
+    // ============ PHÂN TÍCH LỰC ============
+    function ptXY(){var a=rad(D.th);return {x:D.F*Math.cos(a),y:D.F*Math.sin(a)}}
+    function ptDir(){
+      var Fx=D.F*Math.cos(rad(D.th)),Fy=D.F*Math.sin(rad(D.th)),d1x=Math.cos(rad(D.p1)),d1y=Math.sin(rad(D.p1)),d2x=Math.cos(rad(D.p2)),d2y=Math.sin(rad(D.p2));
+      var det=d1x*d2y-d1y*d2x;if(Math.abs(det)<0.05)return {bad:true};
+      return {a:(Fx*d2y-Fy*d2x)/det,b:(d1x*Fy-d1y*Fx)/det,d1x:d1x,d1y:d1y,d2x:d2x,d2y:d2y,Fx:Fx,Fy:Fy};
+    }
+    function draw2(){
+      if(sub==='inc')return drawInc();
+      var ext=D.F,R=ptDir();if(sub==='dir'&&!R.bad)ext=Math.max(D.F,Math.abs(R.a),Math.abs(R.b));
+      frame(ext,$('k2grid').checked);
+      var ox=G.ox,oy=G.oy,Fx=D.F*Math.cos(rad(D.th)),Fy=D.F*Math.sin(rad(D.th)),pF=P(Fx,Fy);
+      if(sub==='xy'){
+        var px=P(Fx,0),py=P(0,Fy);
+        if($('k2par').checked){c.fillStyle='rgba(124,242,154,0.08)';c.beginPath();c.moveTo(ox,oy);c.lineTo(px[0],px[1]);c.lineTo(pF[0],pF[1]);c.lineTo(py[0],py[1]);c.closePath();c.fill()}
+        line(pF[0],pF[1],px[0],px[1],'rgba(255,255,255,0.4)',1.3,[5,4]);line(pF[0],pF[1],py[0],py[1],'rgba(255,255,255,0.4)',1.3,[5,4]);
+        arrow(ox,oy,px[0],px[1],CL.x,3);arrow(ox,oy,py[0],py[1],CL.y,3);
+        text('Fx = F·cosθ = '+fmt(Fx,2)+' N',ox+(Fx>=0?10:-10),oy+(Fy>=0?26:-12),CL.x,Fx>=0?'left':'right');
+        text('Fy = F·sinθ = '+fmt(Fy,2)+' N',ox+(Fx>=0?-12:12),(oy+py[1])/2,CL.y,Fx>=0?'right':'left');
+        arc(ox,oy,Math.min(46,0.22*Math.min(W,H)),0,D.th,'#ffd24d');text('θ',ox+34*Math.cos(rad(D.th/2))+6,oy-34*Math.sin(rad(D.th/2))+4,'#ffd24d','center');
+      }else{
+        if(R.bad){text('Hai phương gần trùng nhau: hãy chọn hai phương khác nhau.',W/2,H*0.12,'#ffb84d','center')}
+        else{
+          var L=Math.min(W,H)*0.46;
+          [[R.d1x,R.d1y,'Phương 1',CL.x],[R.d2x,R.d2y,'Phương 2',CL.y]].forEach(function(d){line(ox-d[0]*L,oy+d[1]*L,ox+d[0]*L,oy-d[1]*L,d[3],1.2,[6,5]);text(d[2],ox-d[0]*L*0.97,oy+d[1]*L*0.97+(d[1]>=0?14:-6),d[3],d[0]>=0?'left':'right',Math.max(9,W/80))});
+          var pa=P(R.a*R.d1x,R.a*R.d1y),pb=P(R.b*R.d2x,R.b*R.d2y);
+          if($('k2par').checked){c.fillStyle='rgba(124,242,154,0.08)';c.beginPath();c.moveTo(ox,oy);c.lineTo(pa[0],pa[1]);c.lineTo(pF[0],pF[1]);c.lineTo(pb[0],pb[1]);c.closePath();c.fill()}
+          line(pF[0],pF[1],pa[0],pa[1],'rgba(255,255,255,0.4)',1.3,[5,4]);line(pF[0],pF[1],pb[0],pb[1],'rgba(255,255,255,0.4)',1.3,[5,4]);
+          arrow(ox,oy,pa[0],pa[1],CL.x,3);arrow(ox,oy,pb[0],pb[1],CL.y,3);
+          text('F₁′ = '+fmt(R.a,2)+' N',pa[0]+(pa[0]>=ox?8:-8),pa[1]+(pa[1]>=oy?16:-8),CL.x,pa[0]>=ox?'left':'right');
+          text('F₂′ = '+fmt(R.b,2)+' N',pb[0]+(pb[0]>=ox?8:-8),pb[1]+(pb[1]>=oy?16:-8),CL.y,pb[0]>=ox?'left':'right');
+        }
+      }
+      arrow(ox,oy,pF[0],pF[1],CL.F,3.6);text('F = '+fmt(D.F,1)+' N',pF[0]+(Fx>=0?10:-10),pF[1]+(Fy>=0?-8:18),CL.F,Fx>=0?'left':'right');
+      c.fillStyle=CL.F;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(pF[0],pF[1],6,0,7);c.fill();c.stroke();
+    }
+    function drawInc(){
+      var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101b2a');g.addColorStop(1,'#0a121d');c.fillStyle=g;c.fillRect(0,0,W,H);
+      var a=rad(D.ang),gy=H*0.86,x0=W*0.14,Lx=W*0.72,Hy=Lx*Math.tan(a);if(Hy>H*0.6){Hy=H*0.6;Lx=Hy/Math.tan(Math.max(a,0.01))}
+      c.fillStyle='#4b5a6e';c.fillRect(0,gy,W,H-gy);
+      // mặt phẳng nghiêng: đỉnh bên trái cao? chọn dốc đi xuống về bên phải
+      var xa=x0,ya=gy-Hy,xb=x0+Lx,yb=gy; // A cao (trái) → B thấp (phải)
+      c.fillStyle='#2a3a52';c.strokeStyle='#4fb3ff';c.lineWidth=2.5;c.beginPath();c.moveTo(xa,ya);c.lineTo(xb,yb);c.lineTo(xa,yb);c.closePath();c.fill();c.stroke();
+      var ux=Math.cos(a),uy=Math.sin(a); // hướng xuống dốc (canvas: x phải, y xuống)
+      var nx=uy,ny=-ux; // pháp tuyến hướng ra ngoài mặt phẳng nghiêng (lên trên phải)
+      var s=Lx/Math.cos(a)*0.5,bw=Math.max(34,Math.min(W,H)*0.1+D.m*3),bx=xa+ux*s,by=ya+uy*s;
+      // khối
+      c.save();c.translate(bx,by);c.rotate(a);c.fillStyle='hsl('+(30+D.m*8)+',75%,55%)';c.strokeStyle='#0b1220';c.lineWidth=1.5;c.beginPath();c.rect(-bw/2,-bw*0.8,bw,bw*0.8);c.fill();c.stroke();
+      c.fillStyle='#0b1220';c.font='700 '+Math.max(10,W/70)+'px '+mono;c.textAlign='center';c.fillText(fmt(D.m,1)+' kg',0,-bw*0.32);c.restore();
+      var cx=bx+nx*bw*0.4,cy=by+ny*bw*0.4; // tâm khối
+      var Pw=D.m*9.8,k=Math.min(W,H)*0.0042*(Math.min(1,22/Math.max(Pw,22)) +0.0)+0.0;k=Math.min(W,H)*0.0105; // px/N
+      var par=Pw*Math.sin(a),per=Pw*Math.cos(a);
+      var dashL=function(x1,y1,x2,y2){line(x1,y1,x2,y2,'rgba(255,255,255,0.4)',1.3,[5,4])};
+      var Px=cx,Py=cy+Pw*k;
+      if($('k2par').checked){c.fillStyle='rgba(124,242,154,0.07)';c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+ux*par*k,cy+uy*par*k);c.lineTo(Px,Py);c.lineTo(cx-nx*per*k,cy-ny*per*k);c.closePath();c.fill()}
+      dashL(Px,Py,cx+ux*par*k,cy+uy*par*k);dashL(Px,Py,cx-nx*per*k,cy-ny*per*k);
+      arrow(cx,cy,Px,Py,CL.F,3.4);
+      arrow(cx,cy,cx+ux*par*k,cy+uy*par*k,CL.x,3);
+      arrow(cx,cy,cx-nx*per*k,cy-ny*per*k,CL.y,3);
+      if($('k2N').checked)arrow(cx,cy,cx+nx*per*k,cy+ny*per*k,CL.f2,3);
+      text('P = '+fmt(Pw,1)+' N',Px+8,Py+4,CL.F,'left');
+      text('P∥ = '+fmt(par,1)+' N',cx+ux*par*k+8,cy+uy*par*k+14,CL.x,'left');
+      text('P⊥ = '+fmt(per,1)+' N',cx-nx*per*k-8,cy-ny*per*k+16,CL.y,'right');
+      if($('k2N').checked)text('N = '+fmt(per,1)+' N',cx+nx*per*k+8,cy+ny*per*k-4,CL.f2,'left');
+      // góc α
+      c.strokeStyle='#ffd24d';c.lineWidth=1.8;c.beginPath();c.arc(xb,yb,Math.min(56,Lx*0.18),Math.PI,Math.PI+a);c.stroke();text('α = '+D.ang+'°',xb-Math.min(56,Lx*0.18)-8,yb-8,'#ffd24d','right');
+      c.fillStyle='#9fb0c6';c.textAlign='left';c.font='600 '+Math.max(9,W/85)+'px '+fnt;c.fillText('Lấy g = 9,8 m/s². Bỏ qua ma sát khi chỉ xét các thành phần của trọng lực.',10,H-8);
+    }
+    function tiles2(){
+      if(sub==='xy'){var v=ptXY();return [['Lực F',fmt(D.F,1)+' N'],['Góc θ',fmt(D.th,0)+'°'],['Fx = F·cosθ',fmt(v.x,2)+' N'],['Fy = F·sinθ',fmt(v.y,2)+' N'],['Kiểm tra √(Fx²+Fy²)',fmt(Math.hypot(v.x,v.y),2)+' N']]}
+      if(sub==='dir'){var R=ptDir();if(R.bad)return [['Lực F',fmt(D.F,1)+' N'],['Hai phương','gần trùng nhau']];return [['Lực F',fmt(D.F,1)+' N'],['Góc giữa 2 phương',fmt(Math.abs(n180(D.p2-D.p1)),0)+'°'],['Thành phần F₁′ (phương 1)',fmt(R.a,2)+' N'],['Thành phần F₂′ (phương 2)',fmt(R.b,2)+' N']]}
+      var Pw=D.m*9.8;return [['Trọng lực P = mg',fmt(Pw,2)+' N'],['P∥ = P·sinα',fmt(Pw*Math.sin(rad(D.ang)),2)+' N'],['P⊥ = P·cosα',fmt(Pw*Math.cos(rad(D.ang)),2)+' N'],['Phản lực N',fmt(Pw*Math.cos(rad(D.ang)),2)+' N']];
+    }
+    function note2(){
+      if(sub==='xy')return 'Phân tích F theo hai trục vuông góc Ox, Oy: Fx = F·cosθ, Fy = F·sinθ. Hai thành phần tổng hợp lại cho đúng F (quy tắc hình bình hành).';
+      if(sub==='dir'){var R=ptDir();return R.bad?'Hai phương không được trùng nhau.':'Từ đầu mút của F kẻ hai đường song song với hai phương cho trước, ta được hai lực thành phần F₁′, F₂′ (có thể có giá trị âm nếu ngược chiều phương đã chọn).'}
+      return 'Trọng lực P được phân tích thành P∥ (dọc mặt phẳng nghiêng, kéo vật trượt xuống) và P⊥ (vuông góc mặt phẳng, ép vật vào mặt phẳng). Phản lực N cân bằng với P⊥.';
+    }
+
+    // ============ GIAO DIỆN CHUNG ============
+    var THEORY={
+      1:'<b>Tổng hợp lực</b> là thay thế các lực tác dụng đồng thời vào một vật bằng một lực có tác dụng giống hệt các lực ấy; lực thay thế gọi là <b>hợp lực</b>.<br><b>Quy tắc hình bình hành:</b> nếu hai lực đồng quy F₁, F₂ biểu diễn bằng hai cạnh kề của hình bình hành thì đường chéo xuất phát từ điểm đó biểu diễn hợp lực F.<br>F² = F₁² + F₂² + 2F₁F₂cosα; |F₁ − F₂| ≤ F ≤ F₁ + F₂.<br>Cùng chiều (α = 0°): F = F₁ + F₂. Ngược chiều (α = 180°): F = |F₁ − F₂|. Vuông góc: F = √(F₁² + F₂²).',
+      2:'<b>Phân tích lực</b> là thay thế một lực bằng hai hay nhiều lực thành phần có tác dụng giống hệt lực đó. Đó là phép làm ngược lại với tổng hợp lực và cũng theo quy tắc hình bình hành.<br>Theo hai trục vuông góc: Fx = F·cosθ, Fy = F·sinθ.<br>Trên mặt phẳng nghiêng góc α: P∥ = P·sinα, P⊥ = P·cosα.'
+    };
+    var STEPS={
+      1:['Đặt F₁, F₂ và góc α bằng thanh trượt hoặc kéo đầu mũi tên trên hình.','Quan sát hợp lực F là đường chéo của hình bình hành. Thử α = 0°, 90°, 180°.','Chuyển sang “Bàn tổng hợp lực” để xem lực kế 3 cân bằng với hai lực kế còn lại.','Bấm “Ghi lượt đo” cho nhiều giá trị α, so sánh F đo và F tính.'],
+      2:['Chọn kiểu phân tích: theo Ox, Oy; theo hai phương bất kì; hoặc trọng lực trên mặt phẳng nghiêng.','Thay đổi F, góc θ (hoặc m, α) và quan sát các thành phần thay đổi.','Kiểm tra: tổng hợp hai thành phần lại (hình bình hành) được đúng lực ban đầu.']
+    };
+    var QS={
+      1:[
+        {t:'Phát biểu quy tắc hình bình hành để tổng hợp hai lực đồng quy.',h:'Nếu hai lực đồng quy được biểu diễn bằng hai cạnh kề của một hình bình hành thì đường chéo xuất phát từ điểm đồng quy biểu diễn hợp lực của chúng.'},
+        {t:'Giữ F₁ = F₂ = 10 N, đo hợp lực F ứng với α = 0°, 60°, 90°, 120°, 180° (dùng bảng số liệu). Em nhận xét gì về sự thay đổi của F theo góc α?',h:'F giảm dần khi α tăng từ 0° đến 180°: 20 N; 17,3 N; 14,1 N; 10 N; 0 N.'},
+        {t:'Hợp lực của hai lực có độ lớn F₁, F₂ có thể lớn hơn F₁ + F₂ hoặc nhỏ hơn |F₁ − F₂| không? Vì sao?',h:'Không. |F₁ − F₂| ≤ F ≤ F₁ + F₂; giá trị lớn nhất khi hai lực cùng chiều, nhỏ nhất khi ngược chiều.'},
+        {t:'Ở “Bàn tổng hợp lực”, lực kế 3 có số chỉ bằng bao nhiêu và có hướng thế nào để vòng ở O đứng yên?',h:'Lực kế 3 chỉ đúng bằng độ lớn hợp lực F của hai lực kia và kéo ngược chiều với F (ba lực cân bằng).'}],
+      2:[
+        {t:'Phân tích lực là gì? Phân tích lực có quan hệ thế nào với tổng hợp lực?',h:'Phân tích lực là thay một lực bằng hai hay nhiều lực thành phần có tác dụng giống hệt. Đây là phép làm ngược lại với tổng hợp lực, cũng theo quy tắc hình bình hành.'},
+        {t:'Viết công thức Fx, Fy theo F và θ. Khi θ = 0° và θ = 90° thì Fx, Fy bằng bao nhiêu?',h:'Fx = F·cosθ, Fy = F·sinθ. θ = 0°: Fx = F, Fy = 0. θ = 90°: Fx = 0, Fy = F.'},
+        {t:'Vật m = 2 kg đặt trên mặt phẳng nghiêng góc 30° (g = 9,8 m/s²). Tính P∥ và P⊥ rồi kiểm tra bằng mô phỏng.',h:'P = 19,6 N; P∥ = P·sin30° = 9,8 N; P⊥ = P·cos30° ≈ 17,0 N.'},
+        {t:'Khi góc nghiêng α tăng từ 0° đến 90° thì P∥ và P⊥ thay đổi thế nào? Em thử α = 0° và α = 75°.',h:'P∥ tăng (từ 0 đến P), P⊥ giảm (từ P xuống 0).'}]
+    };
+    function renderQs(){
+      var box=$('qs');box.innerHTML='';
+      QS[tab].forEach(function(q,i){var d=document.createElement('div');d.className='q';
+        d.innerHTML='<p>Câu '+(i+1)+'. '+q.t+'</p><textarea aria-label="Trả lời câu '+(i+1)+'"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-hint="'+i+'">Xem gợi ý đáp án</button></div><div class="hint" hidden></div>';box.appendChild(d)});
+    }
+    $('qs').addEventListener('click',function(e){var b=e.target.closest('[data-hint]');if(!b)return;var d=b.closest('.q'),i=+b.getAttribute('data-hint'),h=d.querySelector('.hint'),ta=d.querySelector('textarea');h.hidden=false;
+      h.textContent=ta.value.trim().length<8?'Hãy viết câu trả lời của em trước, rồi xem gợi ý để đối chiếu.':'Gợi ý: '+QS[tab][i].h});
+    function buildSub(){
+      var bar=$('subBar');bar.innerHTML='';
+      var items=tab===1?[['vector','Vectơ & hình bình hành'],['apparatus','Bàn tổng hợp lực']]:[['xy','Theo Ox, Oy'],['dir','Hai phương bất kì'],['inc','Mặt phẳng nghiêng']];
+      bar.style.gridTemplateColumns='repeat('+items.length+',auto)';
+      items.forEach(function(it){var b=document.createElement('button');b.className='btn';b.textContent=it[1];b.setAttribute('data-k',it[0]);b.onclick=function(){if(tab===1)view=it[0];else sub=it[0];updUI()};bar.appendChild(b)});
+    }
+    function setTab(t){tab=t;
+      Array.prototype.forEach.call($('tabs').children,function(b){b.setAttribute('aria-pressed',+b.getAttribute('data-t')===t)});
+      $('c1').hidden=t!==1;$('c2').hidden=t!==2;$('tblCard').hidden=t!==1;
+      $('cvTitle').textContent=t===1?'Tổng hợp lực':'Phân tích lực';
+      $('theory').innerHTML=THEORY[t];$('steps').innerHTML=STEPS[t].map(function(s){return '<li>'+s+'</li>'}).join('');
+      buildSub();renderQs();updUI();
+    }
+    document.querySelectorAll('#tabs [data-t]').forEach(function(b){b.addEventListener('click',function(){setTab(+b.getAttribute('data-t'))})});
+    function sync(){
+      $('o1F1').textContent=fmt(S.f1,1)+' N';$('o1F2').textContent=fmt(S.f2,1)+' N';$('o1T').textContent=fmt(S.t1,0)+'°';$('o1A').textContent=fmt(alpha(),0)+'°';
+      $('s1F1').value=S.f1;$('s1F2').value=S.f2;$('s1T').value=Math.round(S.t1);$('s1A').value=Math.round(alpha());
+      $('o2F').textContent=fmt(D.F,1)+' N';$('o2T').textContent=fmt(D.th,0)+'°';$('o2P1').textContent=fmt(D.p1,0)+'°';$('o2P2').textContent=fmt(D.p2,0)+'°';$('o2M').textContent=fmt(D.m,1)+' kg';$('o2A').textContent=D.ang+'°';
+      $('s2F').value=D.F;$('s2T').value=Math.round(D.th);$('s2P1').value=Math.round(D.p1);$('s2P2').value=Math.round(D.p2);$('s2M').value=D.m;$('s2A').value=D.ang;
+    }
+    function updUI(){
+      Array.prototype.forEach.call($('subBar').children,function(b){var k=b.getAttribute('data-k');b.setAttribute('aria-pressed',k===(tab===1?view:sub))});
+      document.querySelectorAll('.r2').forEach(function(r){r.hidden=r.getAttribute('data-s').split(' ').indexOf(sub)<0});
+      $('capR').textContent=(tab===1&&view==='apparatus')?'Bàn tổng hợp lực':(tab===2&&sub==='inc'?'Mặt phẳng nghiêng':'');
+      $('capL').textContent=(tab===2&&sub==='inc')?'Dùng thanh trượt để đổi m và α':'Kéo đầu mũi tên để đổi lực';
+      sync();
+    }
+    var tileEls=[],tileKey='';
+    function renderTiles(){
+      var T=tab===1?tiles1():tiles2(),key=tab+sub+T.length;
+      if(key!==tileKey||tileEls.length!==T.length){var box=$('tiles');box.innerHTML='';tileEls=T.map(function(){var d=document.createElement('div');d.className='tile';d.innerHTML='<small></small><b></b>';box.appendChild(d);return d});tileKey=key}
+      T.forEach(function(t,i){tileEls[i].children[0].textContent=t[0];tileEls[i].children[1].textContent=t[1]});
+      var n=tab===1?note1():note2();if($('note').textContent!==n)$('note').textContent=n;
+    }
+    function redraw(){if(!W)return;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);mono=css('--mono');fnt=css('--font');(tab===1?draw1:draw2)();renderTiles()}
+
+    // --- điều khiển tổng hợp
+    $('s1F1').addEventListener('input',function(){S.f1=+this.value;updUI()});
+    $('s1F2').addEventListener('input',function(){S.f2=+this.value;updUI()});
+    $('s1T').addEventListener('input',function(){var d=+this.value-S.t1;S.t1=+this.value;S.t2=n180(S.t2+d);updUI()});
+    $('s1A').addEventListener('input',function(){var sg=n180(S.t2-S.t1)<0?-1:1;S.t2=n180(S.t1+sg*(+this.value));updUI()});
+    document.querySelectorAll('[data-pa]').forEach(function(b){b.addEventListener('click',function(){S.t2=n180(S.t1+(+b.getAttribute('data-pa')));updUI()})});
+    $('b1rs').onclick=function(){S.f1=10;S.f2=10;S.t1=0;S.t2=60;updUI()};
+    ['k1par','k1comp','k1grid','k2par','k2N','k2grid'].forEach(function(id){$(id).addEventListener('change',redraw)});
+    document.querySelectorAll('input[name="nz"]').forEach(function(r){r.addEventListener('change',function(){S.noise=+r.value;updUI()})});
+    // --- điều khiển phân tích
+    $('s2F').addEventListener('input',function(){D.F=+this.value;updUI()});
+    $('s2T').addEventListener('input',function(){D.th=+this.value;updUI()});
+    $('s2P1').addEventListener('input',function(){D.p1=+this.value;updUI()});
+    $('s2P2').addEventListener('input',function(){D.p2=+this.value;updUI()});
+    $('s2M').addEventListener('input',function(){D.m=+this.value;updUI()});
+    $('s2A').addEventListener('input',function(){D.ang=+this.value;updUI()});
+    $('b2rs').onclick=function(){D={F:10,th:40,p1:10,p2:100,m:2,ang:30};updUI()};
+
+    // --- kéo thả đầu mũi tên
+    var drag=null;
+    function tips(){
+      if(tab===1){var C=comp1();return [{k:'f1',p:P(C.f1x,C.f1y)},{k:'f2',p:P(C.f2x,C.f2y)}]}
+      if(sub==='inc')return [];var a=rad(D.th);return [{k:'F',p:P(D.F*Math.cos(a),D.F*Math.sin(a))}];
+    }
+    function evpos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height)]}
+    cv.addEventListener('pointerdown',function(e){
+      if(tab===1&&view==='apparatus'&&false)return;
+      var p=evpos(e),best=null,bd=28;tips().forEach(function(t){var d=Math.hypot(t.p[0]-p[0],t.p[1]-p[1]);if(d<bd){bd=d;best=t.k}});
+      if(best){drag=best;cv.setPointerCapture(e.pointerId);mv(e)}
+    });
+    cv.addEventListener('pointermove',function(e){if(drag)mv(e)});
+    cv.addEventListener('pointerup',function(){drag=null});cv.addEventListener('pointercancel',function(){drag=null});
+    function mv(e){
+      var p=evpos(e),x=(p[0]-G.ox)/G.sc,y=-(p[1]-G.oy)/G.sc,m=Math.max(1,Math.min(20,Math.round(Math.hypot(x,y)*2)/2)),th=Math.round(deg(Math.atan2(y,x)));
+      if(drag==='f1'){S.f1=m;S.t1=th}else if(drag==='f2'){S.f2=m;S.t2=th}else if(drag==='F'){D.F=m;D.th=th}
+      updUI();
+    }
+    cv.style.cursor='pointer';
+
+    // --- bảng số liệu
+    function buildTbl(){
+      var h='<tr><th>Lần</th><th>F₁ (N)</th><th>F₂ (N)</th><th>α (độ)</th><th>F tính (N)</th><th>F đo (N)</th></tr>';
+      if(!S.logs.length)h+='<tr><td colspan="6" class="q">Chưa có số liệu</td></tr>';
+      S.logs.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td>'+fmt(r.f1,1)+'</td><td>'+fmt(r.f2,1)+'</td><td>'+fmt(r.al,0)+'</td><td>'+fmt(r.fT,2)+'</td><td>'+fmt(r.fE,2)+'</td></tr>'});
+      $('tbl').innerHTML=h;
+    }
+    $('bRec').onclick=function(){var C=comp1();if(S.logs.length>=12)S.logs.shift();S.logs.push({f1:S.f1,f2:S.f2,al:C.al,fT:C.fT,fE:C.fE});buildTbl()};
+    $('bClr').onclick=function(){S.logs=[];buildTbl()};
+
+    function loop(){redraw();requestAnimationFrame(loop)}
+    window.addEventListener('resize',resize);
+    if(window.ResizeObserver)new ResizeObserver(function(){resize()}).observe(cv);
+    buildTbl();resize();setTab(1);requestAnimationFrame(loop);
+  }
+})();
+</script>
+
+</body></html>
